@@ -1,0 +1,18 @@
+<!doctype html><html lang="hu"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raklap SSCC Scanner</title>
+<style>body{font:16px system-ui;max-width:650px;margin:20px auto;padding:0 14px;background:#f3f6f4;color:#17231d}header,.card{padding:18px;border-radius:15px;margin:14px 0;background:white}header{background:#126b45;color:white}button{padding:13px;border:0;border-radius:10px;background:#126b45;color:white;font-weight:bold;margin:5px 0}input{box-sizing:border-box;width:100%;padding:14px;font-size:17px;margin:8px 0}video{width:100%;background:#111;border-radius:12px}li{font-family:monospace;padding:8px;border-bottom:1px solid #ddd}.count{font-size:30px;color:#126b45}</style>
+<header><h2>Raklap SSCC Scanner</h2>Vonalkód • egyedi kódok • Excel-export</header>
+<section class="card"><h3>Kamerás beolvasás</h3><video id="v" playsinline hidden></video><button id="go">Kamera indítása</button><button id="halt">Leállítás</button><p>Kamera csak HTTPS címen vagy localhoston működik. Kézi bevitel mindig használható.</p><label>Teljes vonalkód-adat</label><input id="raw" placeholder="(00)654300020474000759"><button id="add">SSCC hozzáadása</button><p id="msg"></p></section>
+<section class="card"><h3>Mentett kódok</h3><div class="count" id="n">0</div><ul id="list"></ul><button id="exp">Excelhez CSV letöltése</button><button id="del">Lista törlése</button><p>A CSV-t az Excel megnyitja. Az SSCC szövegként kerül bele, a kezdő nullák megmaradnak. A lista ezen a böngészőn tárolódik.</p></section>
+<script>
+const K='sscc-list-v1';let a=JSON.parse(localStorage.getItem(K)||'[]'),s=null,d=null,run=false;
+const $=x=>document.getElementById(x);
+function draw(){$('n').textContent=a.length;$('list').innerHTML='';a.slice().reverse().forEach(x=>{let li=document.createElement('li');li.textContent=x;$('list').append(li)});localStorage.setItem(K,JSON.stringify(a))}
+function get(v){v=String(v||'').trim();let m=v.match(/\(00\)\s*(\d{18})/);if(!m)m=v.replace(/\s/g,'').match(/^00(\d{18})$/);return m?m[1]:null}
+function add(v){let c=get(v);if(!c){$('msg').textContent='Hibás: a (00) után pontosan 18 számjegy kell.';return}if(a.includes(c)){$('msg').textContent='Duplikált kód – már szerepel!';return}a.push(c);draw();$('raw').value='';$('msg').textContent='Mentve: '+c}
+$('add').onclick=()=>$('raw').value&&add($('raw').value);$('raw').onkeydown=e=>{if(e.key==='Enter')add($('raw').value)};
+$('exp').onclick=()=>{if(!a.length){$('msg').textContent='Nincs még kód.';return}let b=new Blob(['\ufeffSSCC kód\r\n'+a.map(x=>'="'+x+'"').join('\r\n')],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='SSCC_lista.csv';l.click();URL.revokeObjectURL(u)};
+$('del').onclick=()=>{if(confirm('Biztosan törlöd a listát?')){a=[];draw()}};
+$('go').onclick=async()=>{try{if(!('BarcodeDetector'in window))throw Error();d=new BarcodeDetector({formats:['code_128','ean_13','ean_8','itf','data_matrix']});s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('v').srcObject=s;$('v').hidden=false;await $('v').play();run=true;scan()}catch(e){$('msg').textContent='A kamera nem támogatott vagy nincs engedélyezve. Próbáld Chrome-ban, HTTPS oldalon.'}};
+async function scan(){if(!run)return;try{let r=await d.detect($('v'));if(r.length){let c=get(r[0].rawValue);if(c)add('(00)'+c)}}catch(e){}setTimeout(scan,300)}
+$('halt').onclick=()=>{run=false;if(s)s.getTracks().forEach(t=>t.stop());$('v').hidden=true};draw();
+</script></html>
