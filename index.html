@@ -65,24 +65,38 @@ function jsonp(action){
   document.body.appendChild(s);
  });
 }
+const MIGRATION_KEY='sscc-cloud-migrated-v1';
+
 async function refreshCloud(){
  try{
-  // Migrate codes already stored in this browser to the shared sheet.
-  const oldLocal = a.slice();
-  for (const code of oldLocal) {
-   await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'add',code})});
-  }
   const data=await jsonp('list');
   if(!data.ok)throw Error(data.error||'Ismeretlen hiba');
   a=data.codes||[];render();
   $('cloud').textContent='✓ Közös Google-lista kapcsolódik';
-  $('msg').textContent='A közös lista frissítve.';
+ }catch(e){$('cloud').textContent='⚠ '+e.message;}
+}
+
+async function initialCloudSetup(){
+ try{
+  // Transfer this browser's old local list only once. Never re-import it
+  // after a deliberate clear of the shared batch.
+  if(localStorage.getItem(MIGRATION_KEY)!=='yes'){
+   const oldLocal=a.slice();
+   for(const code of oldLocal){
+    await fetch(API_URL,{method:'POST',mode:'no-cors',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'add',code})});
+   }
+   localStorage.setItem(MIGRATION_KEY,'yes');
+  }
+  await refreshCloud();
  }catch(e){$('cloud').textContent='⚠ '+e.message;}
 }
 async function send(action,code){
  const payload={action,code};
  await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
- await new Promise(r=>setTimeout(r,700));
+ await new Promise(r=>setTimeout(r,900));
+ if(action==='clear'){a=[];render();}
  return refreshCloud();
 }
 async function add(v){
@@ -102,7 +116,7 @@ async function add(v){
 $('add').onclick=()=>$('raw').value&&add($('raw').value);
 $('raw').onkeydown=e=>{if(e.key==='Enter')add($('raw').value)};
 $('exp').onclick=()=>{if(!a.length)return;let b=new Blob(['\ufeffSSCC kód\r\n'+a.map(c=>'="'+c+'"').join('\r\n')],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='SSCC_lista.csv';l.click();URL.revokeObjectURL(u)};
-$('del').onclick=async()=>{if(confirm('Biztosan törlöd a közös listából mind a 24 kódot?')){try{await send('clear');$('msg').textContent='A közös lista törölve.'}catch(e){$('msg').textContent='Törlési hiba: '+e.message}}};
+$('del').onclick=async()=>{if(confirm('Biztosan törlöd a telefonról ÉS a közös Google-listából az összes kódot? Csak a papír kinyomtatása után tedd meg.')){try{await send('clear');$('msg').textContent='A közös lista törölve.'}catch(e){$('msg').textContent='Törlési hiba: '+e.message}}};
 async function scan(){
  if(!active)return;
  try{
@@ -127,6 +141,6 @@ $('go').onclick=async()=>{
  }catch(e){$('msg').textContent='Hiba: '+(e.message||'kamera vagy könyvtár nem érhető el')}
 };
 $('halt').onclick=()=>{active=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('preview').hidden=true};
-render();refreshCloud();
+render();initialCloudSetup();
 </script>
 </html>
