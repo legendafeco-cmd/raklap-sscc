@@ -54,19 +54,30 @@ function render(){
  a.slice().reverse().forEach(c=>{let li=document.createElement('li');li.textContent=c;$('list').append(li)});
  localStorage.setItem(K,JSON.stringify(a));
 }
+let jsonpBusy = false;
 function jsonp(action, code){
  return new Promise((resolve,reject)=>{
-  if(!API_URL.startsWith('https://script.google.com/')){reject(Error('Nincs beállítva a Google-kapcsolat.'));return;}
-  const cb='sscc_cb_'+Date.now()+'_'+Math.floor(Math.random()*100000);
-  const s=document.createElement('script');
-  const timer=setTimeout(()=>{cleanup();reject(Error('A Google Táblázat nem válaszol.'))},15000);
-  function cleanup(){clearTimeout(timer);delete window[cb];s.remove()}
-  window[cb]=data=>{cleanup();resolve(data)};
-  s.onerror=()=>{cleanup();reject(Error('Nem sikerült választ kapni a Google Táblázattól.'))};
-  let url=API_URL+'?action='+encodeURIComponent(action)+'&callback='+encodeURIComponent(cb)+'&_='+Date.now();
+  if(jsonpBusy){reject(Error('A Google-kapcsolat éppen dolgozik. Próbáld újra pár másodperc múlva.'));return;}
+  jsonpBusy=true;
+  const callbackName='ssccResponse';
+  const script=document.createElement('script');
+  let finished=false;
+  const finish=(err,data)=>{
+   if(finished)return;
+   finished=true;
+   clearTimeout(timer);
+   delete window[callbackName];
+   script.remove();
+   jsonpBusy=false;
+   if(err)reject(err);else resolve(data);
+  };
+  const timer=setTimeout(()=>finish(Error('15 másodperc alatt nem érkezett válasz a Google Táblázattól.')),15000);
+  window[callbackName]=(data)=>finish(null,data);
+  script.onerror=()=>finish(Error('A böngésző nem tudta betölteni a Google válaszát. Ellenőrizd az internetkapcsolatot és az Apps Script telepítését.'));
+  let url=API_URL+'?action='+encodeURIComponent(action)+'&callback='+callbackName+'&t='+Date.now();
   if(code)url+='&code='+encodeURIComponent(code);
-  s.src=url;
-  document.body.appendChild(s);
+  script.src=url;
+  document.head.appendChild(script);
  });
 }
 async function refreshCloud(){
@@ -74,28 +85,18 @@ async function refreshCloud(){
   const data=await jsonp('list');
   if(!data.ok)throw Error(data.error||'Ismeretlen hiba');
   a=data.codes||[];render();
-  $('cloud').textContent='✓ Közös Google-lista kapcsolódik';
+  $('cloud').textContent='✓ Közös lista kapcsolódik – '+a.length+' / 24 kód';
  }catch(e){$('cloud').textContent='⚠ '+e.message;}
 }
 
 async function initialCloudSetup(){
- try{
-  // Transfer this browser's old local list only once. Never re-import it
-  // after a deliberate clear of the shared batch.
-  if(localStorage.getItem(MIGRATION_KEY)!=='yes'){
-   const oldLocal=a.slice();
-   for(const code of oldLocal){
-    await jsonp('add',code);
-   }
-   localStorage.setItem(MIGRATION_KEY,'yes');
-  }
-  await refreshCloud();
- }catch(e){$('cloud').textContent='⚠ '+e.message;}
+ // A Google Táblázat a közös adatforrás; a telefon csak annak másolatát mutatja.
+ await refreshCloud();
 }
 async function send(action,code){
  const result=await jsonp(action,code);
- if(!result || !result.ok)throw Error((result&&result.error)||'A Google nem igazolta vissza a műveletet.');
- a=result.codes||[];
+ if(!result || result.ok!==true)throw Error((result&&result.error)||'A Google nem igazolta vissza a műveletet.');
+ a=Array.isArray(result.codes)?result.codes:[];
  render();
  return result;
 }
@@ -110,7 +111,7 @@ async function add(v){
   const result=await send('add',c);
   if(result.duplicate){$('msg').textContent='Duplikált kód – már szerepel a közös listában.';}
   else if((result.codes||[]).includes(c)){
-   $('msg').textContent='✓ Sikeresen mentve a közös listába: '+c;
+   $('msg').textContent='✓ Sikeres beolvasás és mentés! '+c;
    $('raw').value='';
   } else {
    $('msg').textContent='A Google nem igazolta vissza a kód mentését.';
@@ -146,6 +147,6 @@ $('go').onclick=async()=>{
  }catch(e){$('msg').textContent='Hiba: '+(e.message||'kamera vagy könyvtár nem érhető el')}
 };
 $('halt').onclick=()=>{active=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('preview').hidden=true};
-render();initialCloudSetup();
+render();$('cloud').textContent='Kapcsolódás a közös Google-listához…';initialCloudSetup();
 </script>
 </html>
