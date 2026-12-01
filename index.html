@@ -3,7 +3,7 @@ body{font:16px system-ui;max-width:680px;margin:20px auto;padding:0 14px;backgro
 <header><h2>Raklap SSCC Scanner</h2>Code 128 / GS1-128 • egyedi kódok • Excel-export</header>
 <section class="card"><h3>Kamerás beolvasás</h3><div id="preview" hidden><video id="v" playsinline></video><div id="aim"></div></div><button id="go">Kamera indítása</button><button id="halt">Leállítás</button><p>A zöld keretbe igazítsd az alsó SSCC-vonalkódot. Csak a kereten belüli képrészletet vizsgálja.</p><input id="raw" placeholder="Kézi adat: (00)654300020474000759"><button id="add">SSCC hozzáadása</button><p id="msg"></p></section>
 <section class="card"><h3>Mentett kódok: <span id="n">0</span></h3><ul id="list"></ul><button id="exp">Excel CSV letöltése</button><button id="del">Lista törlése</button></section>
-<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script><script>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script><script>
 const K='sscc-list-v1';let a=JSON.parse(localStorage.getItem(K)||'[]'),stream=null,active=false,reader=null,last='',cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),$=x=>document.getElementById(x);
 function render(){$('n').textContent=a.length;$('list').innerHTML='';a.slice().reverse().forEach(c=>{let li=document.createElement('li');li.textContent=c;$('list').append(li)});localStorage.setItem(K,JSON.stringify(a))}
 function extract(v){let s=String(v||'').trim().replace(/\s/g,'');let m=s.match(/\(00\)(\d{18})/);if(!m)m=s.match(/(?:\]C1)?00(\d{18})/);if(!m&&/^\d{18}$/.test(s))return s;return m?m[1]:null}
