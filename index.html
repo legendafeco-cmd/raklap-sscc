@@ -55,30 +55,55 @@ function render(){
  localStorage.setItem(K,JSON.stringify(a));
 }
 let jsonpBusy = false;
-function jsonp(action, code){
- return new Promise((resolve,reject)=>{
-  if(jsonpBusy){reject(Error('A Google-kapcsolat éppen dolgozik. Próbáld újra pár másodperc múlva.'));return;}
-  jsonpBusy=true;
-  const callbackName='ssccResponse';
-  const script=document.createElement('script');
-  let finished=false;
-  const finish=(err,data)=>{
-   if(finished)return;
-   finished=true;
-   clearTimeout(timer);
-   delete window[callbackName];
-   script.remove();
-   jsonpBusy=false;
-   if(err)reject(err);else resolve(data);
-  };
-  const timer=setTimeout(()=>finish(Error('15 másodperc alatt nem érkezett válasz a Google Táblázattól.')),15000);
-  window[callbackName]=(data)=>finish(null,data);
-  script.onerror=()=>finish(Error('A böngésző nem tudta betölteni a Google válaszát. Ellenőrizd az internetkapcsolatot és az Apps Script telepítését.'));
-  let url=API_URL+'?action='+encodeURIComponent(action)+'&callback='+callbackName+'&t='+Date.now();
-  if(code)url+='&code='+encodeURIComponent(code);
-  script.src=url;
-  document.head.appendChild(script);
- });
+function jsonp(action, code) {
+  return new Promise((resolve, reject) => {
+    const callbackName =
+      'sscc_cb_' + Date.now() + '_' +
+      Math.random().toString(36).slice(2);
+
+    const script = document.createElement('script');
+    let finished = false;
+
+    const finish = (err, data) => {
+      if (finished) return;
+      finished = true;
+
+      clearTimeout(timer);
+      delete window[callbackName];
+      script.remove();
+
+      if (err) reject(err);
+      else resolve(data);
+    };
+
+    const timer = setTimeout(() => {
+      finish(Error(
+        'A Google nem válaszolt 20 másodpercen belül. Próbáld újra!'
+      ));
+    }, 20000);
+
+    window[callbackName] = data => {
+      finish(null, data);
+    };
+
+    script.onerror = () => {
+      finish(Error(
+        'A Google válasza nem tölthető be. Ellenőrizd a kapcsolatot!'
+      ));
+    };
+
+    const params = new URLSearchParams();
+    params.set('action', action);
+    params.set('callback', callbackName);
+    params.set('t', Date.now());
+
+    if (code) params.set('code', code);
+
+    script.async = true;
+    script.src = API_URL + '?' + params.toString();
+
+    document.head.appendChild(script);
+  });
 }
 async function refreshCloud(){
  try{
