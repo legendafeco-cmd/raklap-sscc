@@ -1,47 +1,16 @@
-<!doctype html>
-<html lang="hu">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#126b45"><title>Raklap SSCC Scanner</title>
-<style>
-body{font:16px system-ui;max-width:680px;margin:20px auto;padding:0 14px;background:#f3f6f4;color:#17231d}
-header,.card{padding:18px;border-radius:15px;margin:14px 0;background:white;box-shadow:0 2px 12px #163b2410}
-header{background:#126b45;color:white}button{padding:13px;border:0;border-radius:10px;background:#126b45;color:white;font-weight:bold;margin:5px 3px 5px 0}
-button.secondary{background:#e8f1eb;color:#145b3b}button.danger{background:#a83232}
-input{box-sizing:border-box;width:100%;padding:14px;font-size:17px;margin:8px 0}
-#preview{position:relative;width:100%;background:#111;border-radius:12px;overflow:hidden}
-video{display:block;width:100%;max-height:430px;object-fit:cover}
-#aim{position:absolute;left:5%;width:90%;top:42%;height:16%;border:3px solid #35e078;border-radius:9px;box-shadow:0 0 0 999px #0005;pointer-events:none}
-#aim:after{content:"CSAK EZEN A SÁVON BELÜL OLVAS";position:absolute;top:-27px;left:0;background:#126b45;color:white;font-size:11px;padding:3px 7px;border-radius:5px}
-li{font-family:ui-monospace,monospace;padding:8px;border-bottom:1px solid #ddd}
-#msg{font-weight:650;min-height:1.4em}.count{font-size:30px;color:#126b45}.hint{color:#5d6b62;font-size:.9rem}
-</style></head>
-<body>
-<header><h2>Raklap SSCC Scanner</h2>Vonalkód • egyedi kódok • Excel-export</header>
-<section class="card">
-<h3>Kamerás beolvasás</h3>
-<div id="preview" hidden><video id="v" playsinline></video><div id="aim"></div></div>
-<button id="go">Kamera indítása</button><button id="halt" class="secondary">Leállítás</button>
-<p class="hint">Igazítsd a címke alsó SSCC-vonalkódját a zöld keretbe. A program csak a kereten belüli képrészletet vizsgálja, a fölötte/alatta lévő vonalkódokat nem.</p>
-<label>Teljes vonalkód-adat</label><input id="raw" placeholder="(00)654300020474000759">
-<button id="add">SSCC hozzáadása</button><p id="msg" role="status"></p>
-</section>
-<section class="card"><h3>Mentett kódok</h3><div class="count" id="n">0</div><ul id="list"></ul>
-<button id="exp">Excelhez CSV letöltése</button><button id="del" class="danger">Lista törlése</button>
-<p class="hint">A CSV-t az Excel megnyitja. Az SSCC szövegként kerül bele, a kezdő nullák megmaradnak. A lista ezen a böngészőn tárolódik.</p></section>
-<script>
-const K='sscc-list-v1';let a=JSON.parse(localStorage.getItem(K)||'[]'),s=null,d=null,run=false,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),lastRead='';
-const $=x=>document.getElementById(x);
-function draw(){$('n').textContent=a.length;$('list').innerHTML='';a.slice().reverse().forEach(x=>{let li=document.createElement('li');li.textContent=x;$('list').append(li)});localStorage.setItem(K,JSON.stringify(a))}
-function get(v){v=String(v||'').trim();let m=v.match(/\(00\)\s*(\d{18})/);if(!m)m=v.replace(/\s/g,'').match(/^00(\d{18})$/);return m?m[1]:null}
-function add(v){let c=get(v);if(!c){$('msg').textContent='Hibás: a (00) után pontosan 18 számjegy kell.';$('msg').style.color='#a83232';return}
-if(a.includes(c)){$('msg').textContent='Duplikált kód – már szerepel!';$('msg').style.color='#a83232';return}
-a.push(c);draw();$('raw').value='';$('msg').textContent='✓ Sikeres mentés: '+c;$('msg').style.color='#126b45';}
+<!doctype html><html lang="hu"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raklap SSCC Scanner</title><style>
+body{font:16px system-ui;max-width:680px;margin:20px auto;padding:0 14px;background:#f3f6f4;color:#17231d}.card,header{padding:18px;border-radius:15px;margin:14px 0;background:white}header{background:#126b45;color:white}button{padding:13px;border:0;border-radius:10px;background:#126b45;color:white;font-weight:bold;margin:5px}input{box-sizing:border-box;width:100%;padding:14px;font-size:17px}#preview{position:relative;overflow:hidden;border-radius:12px;background:#111}video{width:100%;display:block}#aim{position:absolute;left:4%;width:92%;top:38%;height:24%;border:3px solid #35e078;border-radius:9px;box-shadow:0 0 0 999px #0005;pointer-events:none}#aim:after{content:"ALSÓ SSCC VONALKÓD";position:absolute;top:-25px;background:#126b45;color:white;padding:3px 7px;font-size:12px}li{font-family:monospace;padding:8px;border-bottom:1px solid #ddd}#msg{font-weight:bold;min-height:1.4em}</style>
+<header><h2>Raklap SSCC Scanner</h2>Code 128 / GS1-128 • egyedi kódok • Excel-export</header>
+<section class="card"><h3>Kamerás beolvasás</h3><div id="preview" hidden><video id="v" playsinline></video><div id="aim"></div></div><button id="go">Kamera indítása</button><button id="halt">Leállítás</button><p>A zöld keretbe igazítsd az alsó SSCC-vonalkódot. Csak a kereten belüli képrészletet vizsgálja.</p><input id="raw" placeholder="Kézi adat: (00)654300020474000759"><button id="add">SSCC hozzáadása</button><p id="msg"></p></section>
+<section class="card"><h3>Mentett kódok: <span id="n">0</span></h3><ul id="list"></ul><button id="exp">Excel CSV letöltése</button><button id="del">Lista törlése</button></section>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script><script>
+const K='sscc-list-v1';let a=JSON.parse(localStorage.getItem(K)||'[]'),stream=null,active=false,reader=null,last='',cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),$=x=>document.getElementById(x);
+function render(){$('n').textContent=a.length;$('list').innerHTML='';a.slice().reverse().forEach(c=>{let li=document.createElement('li');li.textContent=c;$('list').append(li)});localStorage.setItem(K,JSON.stringify(a))}
+function extract(v){let s=String(v||'').trim().replace(/\s/g,'');let m=s.match(/\(00\)(\d{18})/);if(!m)m=s.match(/(?:\]C1)?00(\d{18})/);if(!m&&/^\d{18}$/.test(s))return s;return m?m[1]:null}
+function add(v){let c=extract(v);if(!c){$('msg').textContent='Hibás: (00) után pontosan 18 számjegy kell.';return}if(a.includes(c)){$('msg').textContent='Duplikált kód – már szerepel!';return}a.push(c);render();$('raw').value='';$('msg').textContent='✓ Mentve: '+c}
 $('add').onclick=()=>$('raw').value&&add($('raw').value);$('raw').onkeydown=e=>{if(e.key==='Enter')add($('raw').value)};
-$('exp').onclick=()=>{if(!a.length){$('msg').textContent='Nincs még kód.';return}let b=new Blob(['\ufeffSSCC kód\r\n'+a.map(x=>'="'+x+'"').join('\r\n')],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='SSCC_lista.csv';l.click();URL.revokeObjectURL(u)};
-$('del').onclick=()=>{if(confirm('Biztosan törlöd a listát?')){a=[];draw();$('msg').textContent='Lista törölve.'}};
-$('go').onclick=async()=>{try{if(!('BarcodeDetector'in window))throw Error('nincs támogatás');d=new BarcodeDetector({formats:['code_128','ean_13','ean_8','itf','data_matrix']});s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('v').srcObject=s;$('preview').hidden=false;await $('v').play();run=true;scan()}catch(e){$('msg').textContent='A kamera nem indítható. Chrome-ban, HTTPS oldalon próbáld, és engedélyezd a kamerát.';$('msg').style.color='#a83232'}};
-async function scan(){if(!run)return;try{const v=$('v');if(v.videoWidth){const sw=Math.floor(v.videoWidth*.90),sh=Math.floor(v.videoHeight*.16),sx=Math.floor((v.videoWidth-sw)/2),sy=Math.floor((v.videoHeight-sh)/2);canvas.width=sw;canvas.height=sh;ctx.drawImage(v,sx,sy,sw,sh,0,0,sw,sh);let r=await d.detect(canvas);for(const x of r){let c=get(x.rawValue);if(c&&c!==lastRead){lastRead=c;add('(00)'+c);setTimeout(()=>{lastRead=''},1800);break}}}}catch(e){}setTimeout(scan,180)}
-$('halt').onclick=()=>{run=false;if(s)s.getTracks().forEach(t=>t.stop());s=null;$('preview').hidden=true};
-draw();
-</script></body></html>
+$('exp').onclick=()=>{if(!a.length)return;let b=new Blob(['\ufeffSSCC kód\r\n'+a.map(c=>'="'+c+'"').join('\r\n')],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='SSCC_lista.csv';l.click();URL.revokeObjectURL(u)};
+$('del').onclick=()=>{if(confirm('Törlöd az összes kódot?')){a=[];render()}};
+async function scan(){if(!active)return;try{let v=$('v');if(v.readyState>=2){let w=Math.floor(v.videoWidth*.92),h=Math.floor(v.videoHeight*.24),x=Math.floor((v.videoWidth-w)/2),y=Math.floor((v.videoHeight-h)/2);cv.width=w;cv.height=h;cx.drawImage(v,x,y,w,h,0,0,w,h);let r=reader.decodeFromCanvas(cv),raw=r.getText(),c=extract(raw);if(c&&c!==last){last=c;add(raw);setTimeout(()=>last='',1800)}}}catch(e){}setTimeout(scan,180)}
+$('go').onclick=async()=>{try{if(!window.ZXingBrowser)throw Error('A vonalkódolvasó könyvtár nem töltődött be. Kell internetkapcsolat.');reader=new ZXingBrowser.BrowserMultiFormatReader();reader.possibleFormats=[ZXingBrowser.BarcodeFormat.CODE_128];stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});$('v').srcObject=stream;$('preview').hidden=false;await $('v').play();active=true;$('msg').textContent='Olvasás folyamatban. Igazítsd a vonalkódot a zöld keretbe.';scan()}catch(e){$('msg').textContent='Hiba: '+(e.message||'kamera vagy könyvtár nem érhető el')}};$('halt').onclick=()=>{active=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('preview').hidden=true};render();
+</script></html>
